@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เช็กลิสต์หน้าร้านก่อนออดิต</title>
+<meta name="claude:search" content="หน้าเช็กลิสต์ตรวจสภาพหน้าร้านก่อนออดิต ทีมใส่รหัสสาขาและชื่อคนตรวจ ติ๊กผ่านหรือไม่ผ่านทีละข้อพร้อมเวลาอัตโนมัติ และแนบรูปถ่ายที่ย่อขนาดให้ หมวด Accessory กดกางเป็นรายตู้ มีหมวดเครื่องเดโมและเทคโนโลยี กดส่งผลไปเก็บใน Google Sheet และรูปใน Google Drive ผ่าน Apps Script">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#111214);--card:light-dark(#fff,#1c1d20);--ink:light-dark(#1d1d1f,#f2f2f4);--mute:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e3e3e8,#2c2d31);--ac:#0071e3;--ok:#1d8a4a;--bad:#d1342f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+header{background:#1d1d1f;color:#fff;padding:28px 16px 22px}
+.w{max-width:720px;margin:0 auto;padding:0 16px}
+header .w{padding:0}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px}
+.sub{color:#c7c7cc;margin:0 0 16px}
+.bar{height:10px;background:#3a3a3c;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.cnt{margin-top:8px;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:14px 0}
+h2{font-size:22px;margin:26px 0 10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.q{font-weight:600;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,label.ph{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,label.ph:focus-within,#who:focus-visible,#branch:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button.on.y{background:var(--ok);border-color:var(--ok);color:#fff}
+button.on.n{background:var(--bad);border-color:var(--bad);color:#fff}
+label.ph{display:inline-flex;align-items:center;gap:6px;color:var(--ac)}
+label.ph input{position:absolute;opacity:0;width:1px;height:1px}
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pics img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.who{display:block;font-weight:600;margin:18px 0 6px}
+#who,#branch{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.when{margin:8px 0 0}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.grp summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px;border-radius:14px}
+.grp .gc{margin-left:auto;color:var(--mute);font-weight:400;font-size:15px;white-space:nowrap}
+.grp.done .gc{color:var(--ok);font-weight:600}
+.grp summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .2s}
+.grp[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.grp .in{padding:0 10px 2px}
+.grp .item{background:var(--bg)}
+#list.locked{opacity:.45;pointer-events:none}.lockmsg{font-weight:600;color:var(--bad)}
+footer{padding:20px 0 40px}
+footer button{width:100%;background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+footer button:disabled{opacity:.6}
+#msg.err{color:var(--bad)}#msg.ok{color:var(--ok);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>เช็กลิสต์หน้าร้านก่อนออดิต</h1>
+<p class="sub">ใส่ชื่อ ติ๊กผ่านหรือไม่ผ่านทีละข้อ แล้วถ่ายรูปแนบได้</p>
+<div class="bar"><i id="pb"></i></div>
+<div class="cnt" id="cnt">เช็กแล้ว 0 จาก 0 ข้อ</div>
+</div></header>
+<main class="w">
+<label class="who" for="branch">รหัสสาขา</label><input id="branch" inputmode="numeric" placeholder="เช่น 272">
+<label class="who" for="who">ชื่อคนตรวจ</label><input id="who" autocomplete="name" placeholder="พิมพ์ชื่อของคุณ">
+<p class="note">เวลาจะบันทึกเองเมื่อกดผ่านหรือไม่ผ่าน รูปจะถูกย่อขนาดก่อนส่ง</p>
+<p class="note lockmsg" id="lockmsg">ใส่รหัสสาขาและชื่อคนตรวจก่อน ถึงจะเริ่มเช็กได้</p>
+<div id="list"></div>
+<footer><button type="button" id="send">ส่งผลการตรวจ</button><p class="note" id="msg"></p></footer>
+</main>
+<script>
+{
+// วาง URL ของ Apps Script Web App ที่ได้ตอน Deploy ตรงนี้
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzxlMyzH9C8yuVTMLEKmZqxv_56BXkYgCASUSFoAhyk1_96g9lKsmQoAXYFiifNfyYTdw/exec';
+const data=[
+["Accessory: ตู้เคส iPhone",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["Accessory: ตู้กระจก",["จัดเรียงตามไกด์ไลน์","สะอาดเรียบร้อย"]],
+["Accessory: ตู้สาย Apple Watch",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["Accessory: ตู้ Apple Accessory",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["Accessory: ตู้ Apple TV",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["Accessory: ตู้ HomePod",["จัดเรียงตามไกด์ไลน์","สะอาดเรียบร้อย"]],
+["Accessory: ตู้เคส iPad",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["Accessory: ตู้ลำโพง",["จัดเรียงตามไกด์ไลน์","สินค้าไม่วางซ้อน 2 ชั้น","สะอาดเรียบร้อย"]],
+["เครื่องเดโม",["จัดเรียงเดโมตามไกด์ไลน์","ตัวเดโมสะอาดและไม่ชำรุด","สาย Security สะอาดและไม่ชำรุด","ป้ายสื่อและป้ายราคาสะอาดและไม่ชำรุด"]],
+["เทคโนโลยี",["DCOTA ออนไลน์ครบทุกเครื่อง","แบตเตอรี่มากกว่า 70% ทุกเครื่อง","Pencil คีย์บอร์ด เมาส์ และรีโมท เชื่อมต่อและแบตมากกว่า 70%"]]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P='Accessory: ';
+let k=0;const meta=[];
+const cards=(cat,cab,list)=>list.map(q=>{const i=k++;meta[i]={cat,cab,q};return `<div class="item" data-i="${i}"><div class="q">${esc(q)}</div><div class="row"><button type="button" class="y">ผ่าน</button><button type="button" class="n">ไม่ผ่าน</button><label class="ph">แนบรูป<input type="file" accept="image/*" capture="environment" multiple></label></div><div class="when note"></div><div class="pics"></div></div>`}).join('');
+let html='',accH=false;
+data.forEach(([cat,list])=>{if(cat.startsWith(P)){const cab=cat.slice(P.length);if(!accH){html+='<h2>Accessory</h2>';accH=true}html+=`<details class="grp"><summary><span>${esc(cab)}</span><span class="gc"></span></summary><div class="in">${cards('Accessory',cab,list)}</div></details>`}else html+=`<h2>${esc(cat)}</h2>`+cards(cat,'',list)});
+const L=document.getElementById('list');L.innerHTML=html;
+const total=k;let st={},pics={};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=t=>`${pad(t.getDate())}/${pad(t.getMonth()+1)}/${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+const upd=()=>{const d=Object.keys(st).length;document.getElementById('pb').style.width=(d/total*100)+'%';document.getElementById('cnt').textContent=`เช็กแล้ว ${d} จาก ${total} ข้อ`;document.querySelectorAll('.grp').forEach(g=>{const its=[...g.querySelectorAll('.item')],n=its.filter(x=>x.dataset.i in st).length;g.querySelector('.gc').textContent=`${n}/${its.length}`;g.classList.toggle('done',n===its.length)})};
+upd();
+L.addEventListener('click',e=>{if(L.inert)return;const b=e.target.closest('button');if(!b)return;const it=b.closest('.item');it.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=new Date(),who=document.getElementById('who').value.trim();st[it.dataset.i]={ok:b.classList.contains('y'),who,at:fmt(t)};it.querySelector('.when').textContent=`${who||'ยังไม่ใส่ชื่อ'} · ${fmt(t)}`;upd()});
+const shrink=f=>new Promise(r=>{const im=new Image();im.onload=()=>{const m=1280,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>r(b||f),'image/jpeg',0.7)};im.onerror=()=>r(f);im.src=URL.createObjectURL(f)});
+const b64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});
+L.addEventListener('change',async e=>{if(e.target.type!=='file')return;const it=e.target.closest('.item'),i=it.dataset.i,p=it.querySelector('.pics');for(const f of e.target.files){const b=await shrink(f);(pics[i]=pics[i]||[]).push(b);const img=document.createElement('img');img.alt='รูปที่แนบ';img.src=URL.createObjectURL(b);p.appendChild(img)}e.target.value=''});
+const msg=(t,c)=>{const m=document.getElementById('msg');m.textContent=t;m.className='note '+(c||'')};
+const btn=document.getElementById('send'),whoEl=document.getElementById('who'),brEl=document.getElementById('branch');
+const qb=new URLSearchParams(location.search).get('branch');let sb='';try{sb=localStorage.getItem('audit_branch')||''}catch(e){}
+brEl.value=qb||sb;
+const gate=()=>{const nb=!brEl.value.trim(),nw=!whoEl.value.trim();btn.disabled=nb||nw;L.classList.toggle('locked',nb||nw);L.inert=nb||nw;document.getElementById('lockmsg').hidden=!(nb||nw);btn.textContent=nb?'ใส่รหัสสาขาก่อนส่ง':nw?'ใส่ชื่อคนตรวจก่อนส่ง':'ส่งผลการตรวจ'};
+brEl.addEventListener('input',()=>{try{localStorage.setItem('audit_branch',brEl.value.trim())}catch(e){}gate()});
+whoEl.addEventListener('input',gate);gate();
+btn.addEventListener('click',async()=>{
+ const who=document.getElementById('who').value.trim();
+ if(!who){msg('กรุณาใส่ชื่อคนตรวจก่อนส่ง','err');document.getElementById('who').focus();return}
+ if(!Object.keys(st).length){msg('ยังไม่ได้เช็กข้อไหนเลย','err');return}
+ if(!SCRIPT_URL){msg('ยังไม่ได้ใส่ URL ของ Apps Script ในไฟล์นี้','err');return}
+ btn.disabled=true;msg('กำลังส่งผล...');
+ try{
+  const items=[];
+  for(let i=0;i<total;i++){const s=st[i],m=meta[i],ph=[];for(const b of pics[i]||[])ph.push(await b64(b));items.push({category:m.cat,cabinet:m.cab,question:m.q,result:s?(s.ok?'ผ่าน':'ไม่ผ่าน'):'ยังไม่เช็ก',checkedBy:s?(s.who||who):'',checkedAt:s?s.at:'',photos:ph})}
+  const res=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({branch:brEl.value.trim(),inspector:who,submittedAt:fmt(new Date()),items})});
+  const j=await res.json();
+  if(!j.ok)throw new Error(j.error||'ส่งไม่สำเร็จ');
+  msg(`ส่งผลแล้ว ${j.rows} ข้อ รูป ${j.photos} รูป`,'ok');
+ }catch(err){msg('ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ('+err.message+')','err')}
+ gate();
+});
+}
+</script>
+</body>
+</html>
